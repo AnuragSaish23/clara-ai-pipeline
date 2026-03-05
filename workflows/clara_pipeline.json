@@ -1,134 +1,252 @@
 {
-  "name": "Clara AI Pipeline",
+  "name": "Clara AI — Full Agent Configuration Pipeline",
   "nodes": [
     {
       "parameters": {},
-      "id": "start-node",
-      "name": "Start",
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "▶ Start Pipeline",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
-        "functionCode": "// Step 1: Read demo transcript from local file\nconst fs = require('fs');\nconst accountId = $input.first().json.account_id || 'bens_electric';\nconst demoPath = `data/transcripts/demo/${accountId.replace('_',' ')}_Demo.txt`;\n\ntry {\n  const transcript = fs.readFileSync(demoPath, 'utf8');\n  return [{ json: { account_id: accountId, transcript: transcript, stage: 'demo' } }];\n} catch(e) {\n  return [{ json: { error: `Could not read demo transcript: ${e.message}` } }];\n}"
+        "jsCode": "// Configuration: Set account details here\nconst config = {\n  account_id: 'bens_electric',\n  company_name: \"Ben's Electric Solutions\",\n  demo_transcript_path: 'data/transcripts/demo/Ben_Electric_Demo.txt',\n  onboarding_transcript_path: 'data/transcripts/onboarding/Ben_Electric_Onboarding.txt'\n};\n\nreturn [{ json: config }];"
       },
-      "id": "read-demo",
-      "name": "Read Demo Transcript",
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "⚙ Account Config",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 300]
+      "position": [
+        260,
+        300
+      ]
     },
     {
       "parameters": {
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        "sendQuery": true,
-        "queryParameters": {
+        "jsCode": "// PIPELINE A — Step 1: Read demo transcript\nconst fs = require('fs');\nconst path = $input.first().json.demo_transcript_path;\n\ntry {\n  const transcript = fs.readFileSync(path, 'utf8');\n  return [{\n    json: {\n      ...$input.first().json,\n      demo_transcript: transcript,\n      stage: 'pipeline_a'\n    }\n  }];\n} catch(e) {\n  throw new Error(`Cannot read demo transcript at ${path}: ${e.message}`);\n}"
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "📄 Read Demo Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{ $env.GEMINI_API_KEY }}",
+        "sendHeaders": true,
+        "headerParameters": {
           "parameters": [
             {
-              "name": "key",
-              "value": "={{$env.GEMINI_API_KEY}}"
+              "name": "Content-Type",
+              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "contents",
-              "value": "=[{\"parts\":[{\"text\":\"You are an expert AI operation engineer. Extract structured data from this call transcript into a JSON object with these fields: account_id, company_name, business_hours, office_address, services_supported (array), emergency_definition (array), emergency_routing_rules, non_emergency_routing_rules, call_transfer_rules, integration_constraints, after_hours_flow_summary, office_hours_flow_summary, questions_or_unknowns, notes. Account ID: {{ $json.account_id }}. TRANSCRIPT: {{ $json.transcript }}\"}]}]"
-            }
-          ]
-        },
-        "options": {}
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"You are an expert AI operation engineer. Extract structured data from this call transcript into a JSON object with fields: account_id, company_name, business_hours, office_address, services_supported (array), emergency_definition (array), emergency_routing_rules, non_emergency_routing_rules, call_transfer_rules, integration_constraints, after_hours_flow_summary, office_hours_flow_summary, questions_or_unknowns, notes. Account ID: {{ $json.account_id }}. Do NOT hallucinate missing info. TRANSCRIPT: {{ $json.demo_transcript }}\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}"
       },
-      "id": "extract-memo",
-      "name": "Extract Account Memo (Gemini)",
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "🤖 Extract v1 Memo (Gemini)",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [680, 300]
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        300
+      ]
     },
     {
       "parameters": {
-        "functionCode": "// Step 3: Save extracted memo as v1\nconst fs = require('fs');\nconst accountId = $input.first().json.account_id;\nconst memo = $input.first().json.memo;\nconst outputDir = `outputs/accounts/${accountId}/v1`;\n\nfs.mkdirSync(outputDir, { recursive: true });\nfs.writeFileSync(`${outputDir}/account_memo.json`, JSON.stringify(memo, null, 2));\n\nreturn [{ json: { status: 'v1_saved', account_id: accountId, path: `${outputDir}/account_memo.json` } }];"
+        "jsCode": "// Parse the Gemini response and save v1 memo\nconst fs = require('fs');\nconst input = $input.first().json;\n\n// Parse the Gemini API response\nlet memo;\ntry {\n  const geminiResponse = input;\n  const textContent = geminiResponse.candidates[0].content.parts[0].text;\n  memo = JSON.parse(textContent);\n} catch(e) {\n  throw new Error('Failed to parse Gemini response: ' + e.message);\n}\n\n// Save v1 memo\nconst accountId = memo.account_id || 'bens_electric';\nconst outputDir = `outputs/accounts/${accountId}/v1`;\nfs.mkdirSync(outputDir, { recursive: true });\nfs.writeFileSync(`${outputDir}/account_memo.json`, JSON.stringify(memo, null, 4));\n\nreturn [{ json: { account_id: accountId, v1_memo: memo, status: 'v1_memo_saved' } }];"
       },
-      "id": "save-v1",
-      "name": "Save v1 Memo",
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "💾 Save v1 Memo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [900, 300]
+      "position": [
+        1040,
+        300
+      ]
     },
     {
       "parameters": {
-        "functionCode": "// Pipeline B: Read onboarding transcript\nconst fs = require('fs');\nconst accountId = $input.first().json.account_id;\nconst onboardingPath = `data/transcripts/onboarding/${accountId.replace('_',' ')}_Onboarding.txt`;\n\ntry {\n  const transcript = fs.readFileSync(onboardingPath, 'utf8');\n  const v1Memo = JSON.parse(fs.readFileSync(`outputs/accounts/${accountId}/v1/account_memo.json`, 'utf8'));\n  return [{ json: { account_id: accountId, transcript: transcript, v1_memo: v1Memo, stage: 'onboarding' } }];\n} catch(e) {\n  return [{ json: { error: `Could not read files: ${e.message}` } }];\n}"
+        "jsCode": "// Generate v1 Agent Spec from the memo\nconst fs = require('fs');\nconst memo = $input.first().json.v1_memo;\nconst accountId = $input.first().json.account_id;\n\nconst name = memo.company_name || 'Company';\nconst hours = memo.business_hours || 'business hours';\nconst services = (memo.services_supported || []).join(', ');\n\nconst systemPrompt = `You are the AI virtual receptionist for ${name}.\nYour job is to answer inbound calls professionally.\n\nBUSINESS INFO:\n- Company: ${name}\n- Hours: ${hours}\n- Services: ${services}\n\nCORE RULES:\n1. NEVER mention AI internals\n2. Be professional and efficient\n3. Collect name, phone, and purpose of call\n\nBUSINESS HOURS: Greet, qualify, collect info, route or take message.\nAFTER HOURS: Check emergency criteria, route emergencies, take messages for non-emergencies.\nEmergency: ${(memo.emergency_definition || []).join('; ')}\nRouting: ${memo.emergency_routing_rules || 'Escalate immediately'}`;\n\nconst spec = {\n  agent_name: `${name} - Receptionist`,\n  voice: { provider: 'elevenlabs', voice_id: 'professional_female' },\n  system_prompt: systemPrompt,\n  version: 'v1'\n};\n\nconst outputDir = `outputs/accounts/${accountId}/v1`;\nfs.writeFileSync(`${outputDir}/agent_spec.json`, JSON.stringify(spec, null, 4));\n\nreturn [{ json: { account_id: accountId, v1_memo: memo, v1_spec: spec, status: 'v1_complete' } }];"
       },
-      "id": "read-onboarding",
-      "name": "Read Onboarding + v1",
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "🎙 Generate v1 Agent Spec",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 300]
+      "position": [
+        1300,
+        300
+      ]
     },
     {
       "parameters": {
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        "sendQuery": true,
-        "queryParameters": {
+        "jsCode": "// PIPELINE B — Step 1: Read onboarding transcript\nconst fs = require('fs');\nconst accountId = $input.first().json.account_id;\nconst onboardingPath = `data/transcripts/onboarding/Ben_Electric_Onboarding.txt`;\n\ntry {\n  const transcript = fs.readFileSync(onboardingPath, 'utf8');\n  return [{\n    json: {\n      ...$input.first().json,\n      onboarding_transcript: transcript,\n      stage: 'pipeline_b'\n    }\n  }];\n} catch(e) {\n  throw new Error(`Cannot read onboarding transcript: ${e.message}`);\n}"
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "📄 Read Onboarding Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{ $env.GEMINI_API_KEY }}",
+        "sendHeaders": true,
+        "headerParameters": {
           "parameters": [
             {
-              "name": "key",
-              "value": "={{$env.GEMINI_API_KEY}}"
+              "name": "Content-Type",
+              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "contents",
-              "value": "=[{\"parts\":[{\"text\":\"You have V1 config and an onboarding transcript. Update the memo and produce a changelog array. V1 MEMO: {{ JSON.stringify($json.v1_memo) }}. ONBOARDING TRANSCRIPT: {{ $json.transcript }}\"}]}]"
-            }
-          ]
-        },
-        "options": {}
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"You have V1 config and an onboarding transcript. Update the memo with new info and produce a changelog array documenting every change (field_name, old_value, new_value, reason). Return full updated memo JSON with changelog field. V1 MEMO: {{ JSON.stringify($json.v1_memo) }}. ONBOARDING TRANSCRIPT: {{ $json.onboarding_transcript }}\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}"
       },
-      "id": "merge-v2",
-      "name": "Merge to v2 (Gemini)",
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "🤖 Merge to v2 (Gemini)",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [1340, 300]
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        300
+      ]
     },
     {
       "parameters": {
-        "functionCode": "// Save v2 memo, agent spec, and changelog\nconst fs = require('fs');\nconst accountId = $input.first().json.account_id;\nconst v2Memo = $input.first().json.v2_memo;\nconst outputDir = `outputs/accounts/${accountId}/v2`;\n\nfs.mkdirSync(outputDir, { recursive: true });\nfs.writeFileSync(`${outputDir}/account_memo.json`, JSON.stringify(v2Memo, null, 2));\n\n// Generate changelog markdown\nconst changelog = v2Memo.changelog || [];\nlet md = `# Changelog: ${v2Memo.company_name}\\n\\n`;\nchangelog.forEach((c, i) => {\n  md += `### ${i+1}. ${c.field_name}\\n**Reason:** ${c.reason}\\n\\n`;\n});\nfs.mkdirSync('changelog', { recursive: true });\nfs.writeFileSync(`changelog/${accountId}_v1_to_v2.md`, md);\n\nreturn [{ json: { status: 'pipeline_complete', account_id: accountId } }];"
+        "jsCode": "// Parse v2 response, save memo, generate spec, and create changelog\nconst fs = require('fs');\nconst input = $input.first().json;\n\n// Parse Gemini response\nlet v2Memo;\ntry {\n  const textContent = input.candidates[0].content.parts[0].text;\n  v2Memo = JSON.parse(textContent);\n} catch(e) {\n  throw new Error('Failed to parse v2 Gemini response: ' + e.message);\n}\n\nconst accountId = v2Memo.account_id || 'bens_electric';\nconst outputDir = `outputs/accounts/${accountId}/v2`;\nfs.mkdirSync(outputDir, { recursive: true });\n\n// Save v2 memo\nfs.writeFileSync(`${outputDir}/account_memo.json`, JSON.stringify(v2Memo, null, 4));\n\n// Generate v2 agent spec\nconst spec = {\n  agent_name: `${v2Memo.company_name} - Receptionist`,\n  voice: { provider: 'elevenlabs', voice_id: 'professional_female' },\n  system_prompt: `Updated v2 prompt for ${v2Memo.company_name}`,\n  version: 'v2'\n};\nfs.writeFileSync(`${outputDir}/agent_spec.json`, JSON.stringify(spec, null, 4));\n\n// Generate changelog markdown\nconst changelog = v2Memo.changelog || [];\nlet md = `# Changelog: ${v2Memo.company_name}\\n`;\nmd += `**Transition:** v1 (Demo) → v2 (Onboarding)\\n\\n`;\nmd += `## ${changelog.length} Fields Updated\\n\\n`;\nchangelog.forEach((c, i) => {\n  md += `### ${i+1}. \\`${c.field_name}\\`\\n`;\n  md += `**Reason:** ${c.reason}\\n\\n`;\n});\n\nfs.mkdirSync('changelog', { recursive: true });\nfs.writeFileSync(`changelog/${accountId}_v1_to_v2.md`, md);\n\nreturn [{\n  json: {\n    status: '✅ PIPELINE COMPLETE',\n    account_id: accountId,\n    changes_count: changelog.length,\n    outputs: [\n      `outputs/accounts/${accountId}/v1/account_memo.json`,\n      `outputs/accounts/${accountId}/v1/agent_spec.json`,\n      `outputs/accounts/${accountId}/v2/account_memo.json`,\n      `outputs/accounts/${accountId}/v2/agent_spec.json`,\n      `changelog/${accountId}_v1_to_v2.md`\n    ]\n  }\n}];"
       },
-      "id": "save-v2",
-      "name": "Save v2 + Changelog",
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "💾 Save v2 + Changelog",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 300]
+      "position": [
+        2080,
+        300
+      ]
     }
   ],
   "connections": {
-    "Start": {
-      "main": [[{ "node": "Read Demo Transcript", "type": "main", "index": 0 }]]
+    "▶ Start Pipeline": {
+      "main": [
+        [
+          {
+            "node": "⚙ Account Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Read Demo Transcript": {
-      "main": [[{ "node": "Extract Account Memo (Gemini)", "type": "main", "index": 0 }]]
+    "⚙ Account Config": {
+      "main": [
+        [
+          {
+            "node": "📄 Read Demo Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Extract Account Memo (Gemini)": {
-      "main": [[{ "node": "Save v1 Memo", "type": "main", "index": 0 }]]
+    "📄 Read Demo Transcript": {
+      "main": [
+        [
+          {
+            "node": "🤖 Extract v1 Memo (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Save v1 Memo": {
-      "main": [[{ "node": "Read Onboarding + v1", "type": "main", "index": 0 }]]
+    "🤖 Extract v1 Memo (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "💾 Save v1 Memo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Read Onboarding + v1": {
-      "main": [[{ "node": "Merge to v2 (Gemini)", "type": "main", "index": 0 }]]
+    "💾 Save v1 Memo": {
+      "main": [
+        [
+          {
+            "node": "🎙 Generate v1 Agent Spec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Merge to v2 (Gemini)": {
-      "main": [[{ "node": "Save v2 + Changelog", "type": "main", "index": 0 }]]
+    "🎙 Generate v1 Agent Spec": {
+      "main": [
+        [
+          {
+            "node": "📄 Read Onboarding Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Read Onboarding Transcript": {
+      "main": [
+        [
+          {
+            "node": "🤖 Merge to v2 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🤖 Merge to v2 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "💾 Save v2 + Changelog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1"
-  }
+  },
+  "pinData": {},
+  "meta": {
+    "templateId": "clara-ai-pipeline",
+    "instanceId": "clara-local"
+  },
+  "tags": [
+    {
+      "name": "clara-ai"
+    },
+    {
+      "name": "automation"
+    }
+  ]
 }

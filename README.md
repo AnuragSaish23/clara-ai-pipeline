@@ -1,6 +1,6 @@
 # Clara AI Pipeline — Automated Agent Configuration
 
-> Zero-cost automation pipeline that converts customer call transcripts into configured AI voice agent specifications.
+> Automation pipeline that converts customer call transcripts into configured AI voice agent specifications.
 
 ## 🎯 What This Does
 
@@ -123,16 +123,14 @@ Documents every field that changed between v1 and v2, including old value, new v
 
 ## 🛠️ Tech Stack
 
-| Component | Tool | Cost |
-|-----------|------|------|
-| Language | Python 3 | Free |
-| LLM | Google Gemini API (free tier) | Free |
-| Transcription | Gemini API (audio input) | Free |
-| Automation | n8n (self-hosted) | Free |
-| Dashboard | Vanilla HTML/CSS/JS | Free |
-| Version Control | Git + GitHub | Free |
-
-**Total cost: $0**
+| Component | Tool |
+|-----------|------|
+| Language | Python 3 |
+| LLM | Google Gemini API |
+| Transcription | Gemini API (audio input) |
+| Automation | n8n (self-hosted via Docker) |
+| Dashboard | Vanilla HTML/CSS/JS |
+| Version Control | Git + GitHub |
 
 ## 📋 n8n Workflow
 
