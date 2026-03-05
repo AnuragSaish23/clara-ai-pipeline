@@ -1,0 +1,28 @@
+# Ignore environment files
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Raw audio files (too large for git)
+*.m4a
+*.mp4
+*.wav
+
+# Temporary files
+*.tmp
+doc.html
+sample_data_doc.txt

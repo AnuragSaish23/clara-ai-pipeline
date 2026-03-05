@@ -1,0 +1,38 @@
+{
+    "account_id": "bens_electric",
+    "company_name": "Ben's Electric Solutions",
+    "business_hours": "Starting 8 AM. Days of week not specified.",
+    "office_address": "17119 Sundown Road S.E. Calgary, Alberta T2X3D4",
+    "services_supported": [
+        "Service calls",
+        "Small jobs",
+        "Odd jobs",
+        "Renovations",
+        "Troubleshooting",
+        "New custom homes",
+        "Tenant infill",
+        "Tenant improvement",
+        "EV chargers",
+        "Hot tub hookups (electrical only)",
+        "Panel changes",
+        "Service maintenance",
+        "Outlet replacements",
+        "Aluminum wiring mitigation",
+        "Fixture replacements",
+        "Generator connections (for hot tubs)",
+        "Electrical wiring for EV chargers",
+        "LED lighting upgrades"
+    ],
+    "emergency_definition": [
+        "Emergency calls for regular property managers and general contractors",
+        "Gas station pump failures for a specific property manager client"
+    ],
+    "emergency_routing_rules": "Clara AI will automatically route emergency calls directly to Ben or whoever is on call. Ben is currently the one on call for emergencies.",
+    "non_emergency_routing_rules": "Clara AI will answer most business calls 24/7. It will qualify jobs, gather customer details, and propose appointments. It filters out irrelevant calls (e.g., sales calls, insurance, credit cards). Calls for specific departments (e.g., accounting for invoice objections) can be routed to that department. Ben's phone will not ring for calls handled by Clara; he will receive notifications afterwards.",
+    "call_transfer_rules": "Personal calls (e.g., from Ben's wife) or calls from highly valued, long-standing customers will bypass screening and be transferred directly. For other callers requesting to speak with Ben, Clara AI will screen the call by asking about the purpose before transferring. If the intended recipient is unavailable, Clara can route the call to a sequence of alternative recipients (e.g., person B, then C, then D).",
+    "integration_constraints": "The company uses Jobber for CRM and QuickBooks for accounting, with invoicing handled through Jobber. Clara AI is currently 'in process' of building direct integration with Jobber. Clara operates as a 'system of action' alongside CRMs (systems of record) rather than replacing them. Clara does not have its own calendar or scheduler.",
+    "after_hours_flow_summary": "Ben sometimes receives calls after hours and on weekends; he is the one on call and occasionally defers these calls unless they are from specific property managers or general contractors (e.g., gas station pump failures). Clara AI can be configured to take all after-hours calls, schedule jobs for the next business day (e.g., after 8 AM), or route calls to an on-call team member if available. During holidays, Clara can book appointments for when the office reopens, populating the calendar for the team.",
+    "office_hours_flow_summary": "Clara AI serves as a 24/7 virtual receptionist, capable of handling 20-30 calls simultaneously and navigating diverse conversations. Its primary goal is to qualify jobs and book meetings. It can be configured with probing questions to gather detailed information. Call information, including intent, caller details, a one-line summary, and preferred job date/time, is provided via email and text, and is accessible on a full-fledged dashboard. The dashboard also tracks call analytics, differentiates between potential leads and irrelevant calls, and allows Ben to assign calls to specific team members. While Clara can suggest appointment times, final booking confirmation may require human oversight, especially for field jobs with unpredictable durations.",
+    "questions_or_unknowns": "The exact end time for business hours is not specified, only that they start at 8 AM. The specific days of the week considered 'business hours' are not mentioned.",
+    "notes": "Ben has 30 years of experience as an electrician and has been running his own business for eight years. He is currently a sole proprietor but plans to incorporate this year. He has three full-time journeymen (one apprentice recently laid off, will hire another) and uses two subcontractors, operating with three company vans (aiming for five by year-end). He handles all administrative and backend tasks, performs quotes, and provides remote troubleshooting for his field team. He is onboarding an operations manager/estimator named Greg to help with office work. Ben previously had a virtual assistant (live person) but found the experience suboptimal. He has not previously experimented with AI solutions. He is considering Clara AI for a 3-month trial on the basic plan ($249/month for 500 minutes). Other potential future Clara AI agents mentioned include a dispatching agent, reminder agent, reviews agent, and collections agent. A 'field copilot' AI for field technicians was also discussed, offering guidance, checklists, and performance critiques."
+}
